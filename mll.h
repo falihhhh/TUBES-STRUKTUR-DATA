@@ -2,18 +2,13 @@
 #define MLL_H
 
 #include <iostream>
-#include <iomanip>
 #include <string>
+
 using namespace std;
 
-// ==========================================================
-// TIPE DATA BENTUKAN MULTI LINKED LIST MODEL MLL-01 (M-N)
-// Parent : Seniman  (Insert Last)
-// Child  : Pameran  (Insert First)
-// Relasi : Karya Seni di dalam Parent (Insert Last)
-// ==========================================================
-
-// --- 1. Child: Pameran ---
+// =========================================================================
+// 1. CHILD: PAMERAN (Singly Linked List / SLL)
+// =========================================================================
 struct InfotypePameran {
     string kodePameran;
     string tema;
@@ -34,28 +29,25 @@ struct ListPameran {
     adrPameran first;
 };
 
-// --- 2. Relasi: Karya Seni (List Relasi di dalam Parent) ---
-struct InfotypeRelasi {
-    string idKarya;
-    string judulKarya;
-    long long harga;
-    bool statusTerjual; // false = Tersedia, true = Terjual
-};
-
+// =========================================================================
+// 2. RELASI: KARYA SENI DI DALAM PARENT (MLL-01)
+//    Tanpa struct ListRelasi & InfotypeRelasi; atribut karya langsung di node
+// =========================================================================
 struct ElmRelasi;
 typedef ElmRelasi* adrRelasi;
 
 struct ElmRelasi {
-    InfotypeRelasi info;
-    adrPameran pameran; // Pointer menunjuk elemen Child (Pameran)
+    string idKarya;        // Pembeda unik untuk key kembar di BST nanti
+    string judulKarya;
+    long long harga;       // Harga dalam Rupiah
+    bool statusTerjual;    // false = Tersedia, true = Terjual
+    adrPameran pameran;    // Pointer menunjuk elemen Child (Pameran)
     adrRelasi next;
 };
 
-struct ListRelasi {
-    adrRelasi first;
-};
-
-// --- 3. Parent: Seniman ---
+// =========================================================================
+// 3. PARENT: SENIMAN (Doubly Linked List / DLL)
+// =========================================================================
 struct InfotypeSeniman {
     string idSeniman;
     string nama;
@@ -68,78 +60,59 @@ typedef ElmSeniman* adrSeniman;
 
 struct ElmSeniman {
     InfotypeSeniman info;
-    ListRelasi relasi; // Sub-list relasi karya milik seniman (MLL-01)
+    adrRelasi firstRelasi; // Langsung menunjuk elemen relasi pertama (MLL-01)
     adrSeniman next;
+    adrSeniman prev;
 };
 
 struct ListSeniman {
     adrSeniman first;
+    adrSeniman last;
 };
 
-// ==========================================================
+// =========================================================================
 // HELPER FORMATTER
-// ==========================================================
-
+// =========================================================================
 string formatRupiah(long long nominal);
 
-// ==========================================================
-// OPERASI PRIMITIF LIST SENIMAN (PARENT)
-// ==========================================================
+// =========================================================================
+// DEKLARASI OPERASI PRIMITIF MLL-01
+// =========================================================================
 
+// Create List
 void createListSeniman(ListSeniman &LS);
-
-adrSeniman allocateSeniman(InfotypeSeniman x);
-
-void insertLastSeniman(ListSeniman &LS, adrSeniman S);
-
-adrSeniman searchSeniman(ListSeniman LS, string idSeniman);
-
-void removeSenimanNode(ListSeniman &LS, string idSeniman, adrSeniman &S);
-
-// ==========================================================
-// OPERASI PRIMITIF LIST PAMERAN (CHILD)
-// ==========================================================
-
 void createListPameran(ListPameran &LP);
 
+// Alokasi Elemen
+adrSeniman allocateSeniman(InfotypeSeniman x);
 adrPameran allocatePameran(InfotypePameran x);
+adrRelasi allocateRelasi(string idKarya, string judulKarya, long long harga,
+                         bool statusTerjual, adrPameran P);
 
+// Insert (Metode Berbeda: Parent Insert Last, Child Insert First, Relasi Insert Last)
+void insertLastSeniman(ListSeniman &LS, adrSeniman S);
 void insertFirstPameran(ListPameran &LP, adrPameran P);
+void insertLastRelasi(adrSeniman S, adrRelasi R);
 
+// Search & Cek Relasi
+adrSeniman searchSeniman(ListSeniman LS, string idSeniman);
 adrPameran searchPameran(ListPameran LP, string kodePameran);
-
-void removePameranNode(ListPameran &LP, string kodePameran, adrPameran &P);
-
-// ==========================================================
-// OPERASI PRIMITIF LIST RELASI (KARYA SENI DI DALAM PARENT)
-// ==========================================================
-
-void createListRelasi(ListRelasi &LR);
-
-adrRelasi allocateRelasi(InfotypeRelasi x, adrPameran P);
-
-void insertLastRelasi(ListRelasi &LR, adrRelasi R);
-
-adrRelasi searchRelasiByID(ListRelasi LR, string idKarya);
-
-void deleteRelasi(ListRelasi &LR, string idKarya, adrRelasi &R);
-
-// ==========================================================
-// OPERASI UMUM MLL (PENCARIAN, CEK RELASI, TAMPIL, HITUNG)
-// ==========================================================
-
-void findKaryaGlobal(ListSeniman LS, string idKarya, adrSeniman &owner, adrRelasi &karya, bool &found);
-
 bool isBerelasi(ListSeniman LS, string idSeniman, string kodePameran);
+void findKaryaGlobal(ListSeniman LS, string idKarya, adrSeniman &owner,
+                     adrRelasi &karya, bool &found);
 
+// Delete
+void deleteRelasi(adrSeniman S, string idKarya, adrRelasi &R);
+void deleteSeniman(ListSeniman &LS, string idSeniman, bool &sukses);
+void deletePameran(ListSeniman &LS, ListPameran &LP, string kodePameran, bool &sukses);
+
+// Hitung & Tampilkan
 int countKaryaBySeniman(adrSeniman S);
-
 int countKaryaByPameran(ListSeniman LS, adrPameran P);
-
 void showAllSenimanDenganPameran(ListSeniman LS);
-
 void showAllPameranDenganSeniman(ListSeniman LS, ListPameran LP);
 
+// Bersihkan Memori
 void destroyAllMLL(ListSeniman &LS, ListPameran &LP);
 
 #endif
